@@ -32,7 +32,7 @@ def call_model(
 ) -> LLMResponse:
     """Invoke configured LLM and return response text + exact API-reported token counts."""
     active_provider = (provider or os.getenv("LLM_PROVIDER", "gemini")).strip().lower()
-    active_model = (model or os.getenv("LLM_MODEL", "gemini-2.5-flash-lite")).strip()
+    active_model = (model or os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")).strip()
 
     start = time.perf_counter()
 
@@ -51,11 +51,27 @@ def call_model(
         if json_mode:
             config_kwargs["response_mime_type"] = "application/json"
 
-        resp = client.models.generate_content(
-            model=active_model,
-            contents=prompt,
-            config=types.GenerateContentConfig(**config_kwargs),
-        )
+        last_exc: Exception | None = None
+        resp = None
+        for attempt, delay in enumerate((0.0, 1.5, 3.0)):
+            if delay:
+                time.sleep(delay)
+            try:
+                start = time.perf_counter()
+                resp = client.models.generate_content(
+                    model=active_model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(**config_kwargs),
+                )
+                break
+            except Exception as exc:
+                last_exc = exc
+                msg = str(exc)
+                if ("503" in msg or "429" in msg or "UNAVAILABLE" in msg) and attempt < 2:
+                    continue
+                raise
+        if resp is None and last_exc is not None:
+            raise last_exc
         latency_ms = int((time.perf_counter() - start) * 1000)
         usage = resp.usage_metadata
         in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
