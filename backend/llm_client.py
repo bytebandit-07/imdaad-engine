@@ -23,6 +23,27 @@ class LLMResponse:
     latency_ms: int
 
 
+def _call_with_retry(fn):
+    """Retry transient 503/429 rate/availability spikes with short backoff."""
+    last_exc: Exception | None = None
+    for attempt, delay in enumerate((0.0, 1.5, 3.0)):
+        if delay:
+            time.sleep(delay)
+        try:
+            start = time.perf_counter()
+            result = fn()
+            latency_ms = int((time.perf_counter() - start) * 1000)
+            return result, latency_ms
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc)
+            if ("503" in msg or "429" in msg or "UNAVAILABLE" in msg or "rate" in msg.lower()) and attempt < 2:
+                continue
+            raise
+    assert last_exc is not None
+    raise last_exc
+
+
 def call_model(
     prompt: str,
     system_instruction: str = "",
@@ -51,28 +72,13 @@ def call_model(
         if json_mode:
             config_kwargs["response_mime_type"] = "application/json"
 
-        last_exc: Exception | None = None
-        resp = None
-        for attempt, delay in enumerate((0.0, 1.5, 3.0)):
-            if delay:
-                time.sleep(delay)
-            try:
-                start = time.perf_counter()
-                resp = client.models.generate_content(
-                    model=active_model,
-                    contents=prompt,
-                    config=types.GenerateContentConfig(**config_kwargs),
-                )
-                break
-            except Exception as exc:
-                last_exc = exc
-                msg = str(exc)
-                if ("503" in msg or "429" in msg or "UNAVAILABLE" in msg) and attempt < 2:
-                    continue
-                raise
-        if resp is None and last_exc is not None:
-            raise last_exc
-        latency_ms = int((time.perf_counter() - start) * 1000)
+        resp, latency_ms = _call_with_retry(
+            lambda: client.models.generate_content(
+                model=active_model,
+                contents=prompt,
+                config=types.GenerateContentConfig(**config_kwargs),
+            )
+        )
         usage = resp.usage_metadata
         in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
         out_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
@@ -117,8 +123,9 @@ def call_model(
         if json_mode and active_provider != "openrouter":
             kwargs["response_format"] = {"type": "json_object"}
 
-        resp = client.chat.completions.create(**kwargs)
-        latency_ms = int((time.perf_counter() - start) * 1000)
+        resp, latency_ms = _call_with_retry(
+            lambda: client.chat.completions.create(**kwargs)
+        )
         content = (resp.choices[0].message.content or "").strip()
         usage = resp.usage
         in_tok = int(getattr(usage, "prompt_tokens", 0) or 0)
