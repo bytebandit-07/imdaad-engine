@@ -60,6 +60,8 @@ def _load_state() -> WorldState | None:
 def run_pipeline(
     file_path: str | Path,
     print_console: bool = True,
+    provider: str | None = None,
+    model: str | None = None,
 ) -> tuple[PlanOutput, TraceOutput]:
     """Run initial pack or incremental live update with zero CLI flags."""
     path = Path(file_path)
@@ -77,7 +79,12 @@ def run_pipeline(
         if next_msg_num != 1:
             parsed_msgs = parse_messages_file(path, start_msg_num=1)
 
-        extracted, calls = extract_pack_facts(parsed_msgs, call_number_start=1)
+        extracted, calls = extract_pack_facts(
+            parsed_msgs,
+            call_number_start=1,
+            provider=provider,
+            model=model,
+        )
         state = build_state_from_extraction(parsed_msgs, extracted)
         state.trace.run_mode = "INITIAL_RUN"
         state.trace.calls.extend(calls)
@@ -96,6 +103,8 @@ def run_pipeline(
             state=state,
             phase=phase,
             call_number_start=call_start,
+            provider=provider,
+            model=model,
         )
         state = apply_live_update_to_state(
             state=state,

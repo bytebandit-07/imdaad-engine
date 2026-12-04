@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+
+load_dotenv()
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -25,11 +29,15 @@ app.add_middleware(
 
 class RunFileRequest(BaseModel):
     file_path: str
+    provider: str | None = None
+    model: str | None = None
 
 
 class RunTextRequest(BaseModel):
     text: str
     label: str = "live_ui_message.txt"
+    provider: str | None = None
+    model: str | None = None
 
 
 def _read_json_if_exists(path: Path) -> dict | None:
@@ -72,6 +80,33 @@ def get_dashboard() -> dict:
     }
 
 
+@app.get("/api/models")
+def list_models() -> dict:
+    has_gemini = bool(os.getenv("GEMINI_API_KEY", "").strip())
+    has_openrouter = bool(os.getenv("OPENROUTER_API_KEY", "").strip())
+    default_provider = os.getenv("LLM_PROVIDER", "gemini").strip().lower()
+    default_model = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite").strip()
+    options = []
+    if has_gemini:
+        options.extend([
+            {"provider": "gemini", "model": "gemini-3.5-flash-lite", "label": "Gemini 3.5 Flash Lite (Default)"},
+            {"provider": "gemini", "model": "gemini-3.1-flash-lite", "label": "Gemini 3.1 Flash Lite"},
+            {"provider": "gemini", "model": "gemini-2.5-flash", "label": "Gemini 2.5 Flash"},
+        ])
+    if has_openrouter:
+        options.extend([
+            {"provider": "openrouter", "model": "nvidia/nemotron-3.5-lightning:free", "label": "OpenRouter · Nemotron 3.5 Lightning (Free)"},
+            {"provider": "openrouter", "model": "google/gemma-4-26b-a4b-it:free", "label": "OpenRouter · Gemma 4 26B A4B (Free)"},
+            {"provider": "openrouter", "model": "google/gemma-4-31b-it:free", "label": "OpenRouter · Gemma 4 31B (Free)"},
+            {"provider": "openrouter", "model": "liquid/lfm-3-1.7b:free", "label": "OpenRouter · Liquid LFM-3 1.7B (Free)"},
+        ])
+    return {
+        "default_provider": default_provider,
+        "default_model": default_model,
+        "options": options,
+    }
+
+
 @app.post("/api/run-file")
 def run_file(req: RunFileRequest) -> dict:
     target = Path(req.file_path)
@@ -80,7 +115,12 @@ def run_file(req: RunFileRequest) -> dict:
     from backend.pipeline import run_pipeline
 
     try:
-        plan, trace = run_pipeline(target, print_console=False)
+        plan, trace = run_pipeline(
+            target,
+            print_console=False,
+            provider=req.provider,
+            model=req.model,
+        )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Pipeline error: {exc}") from exc
     return {
@@ -102,7 +142,12 @@ def run_text(req: RunTextRequest) -> dict:
     tmp_file = OUTPUT_DIR / safe_name
     tmp_file.write_text(content, encoding="utf-8")
     try:
-        plan, trace = run_pipeline(tmp_file, print_console=False)
+        plan, trace = run_pipeline(
+            tmp_file,
+            print_console=False,
+            provider=req.provider,
+            model=req.model,
+        )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Pipeline error: {exc}") from exc
     return {

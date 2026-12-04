@@ -120,6 +120,8 @@ export default function App() {
   const [backendErr, setBackendErr] = useState(null);
   const [actionErr, setActionErr] = useState(null);
   const [expandedCalls, setExpandedCalls] = useState({});
+  const [modelOptions, setModelOptions] = useState([]);
+  const [selectedModelKey, setSelectedModelKey] = useState("");
 
   const fetchDashboard = async () => {
     try {
@@ -133,9 +135,24 @@ export default function App() {
 
   useEffect(() => {
     fetchDashboard();
+    safeFetchJson("/api/models")
+      .then((res) => {
+        const opts = res?.options || [];
+        setModelOptions(opts);
+        const defKey = `${res?.default_provider || "gemini"}::${res?.default_model || "gemini-3.5-flash-lite"}`;
+        const hasDef = opts.some((o) => `${o.provider}::${o.model}` === defKey);
+        setSelectedModelKey(hasDef ? defKey : opts[0] ? `${opts[0].provider}::${opts[0].model}` : "");
+      })
+      .catch(() => {});
     const id = setInterval(fetchDashboard, 3500);
     return () => clearInterval(id);
   }, []);
+
+  const activeProviderModel = useMemo(() => {
+    if (!selectedModelKey || !selectedModelKey.includes("::")) return {};
+    const [provider, model] = selectedModelKey.split("::");
+    return { provider, model };
+  }, [selectedModelKey]);
 
   const runFile = async (targetPath) => {
     const p = (targetPath || filePath).trim();
@@ -146,7 +163,7 @@ export default function App() {
       const json = await safeFetchJson("/api/run-file", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ file_path: p }),
+        body: JSON.stringify({ file_path: p, ...activeProviderModel }),
       });
       setData({ plan: json.plan, trace: json.trace });
       setBackendErr(null);
@@ -166,7 +183,11 @@ export default function App() {
       const json = await safeFetchJson("/api/run-text", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: txt, label: "live_ui_message.txt" }),
+        body: JSON.stringify({
+          text: txt,
+          label: "live_ui_message.txt",
+          ...activeProviderModel,
+        }),
       });
       setData({ plan: json.plan, trace: json.trace });
       setBackendErr(null);
@@ -745,6 +766,23 @@ export default function App() {
                 <Play className="w-3.5 h-3.5" />
                 Run Pipeline
               </button>
+              {modelOptions.length > 0 && (
+                <select
+                  aria-label="Model selector"
+                  value={selectedModelKey}
+                  onChange={(e) => setSelectedModelKey(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl bg-[#F7F3EE] border border-[#1A1714]/15 text-xs font-semibold text-[#1A1714] focus:outline-none cursor-pointer"
+                >
+                  {modelOptions.map((o) => (
+                    <option
+                      key={`${o.provider}::${o.model}`}
+                      value={`${o.provider}::${o.model}`}
+                    >
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
 
             {/* Collapsible 30-second tour */}

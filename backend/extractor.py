@@ -126,15 +126,19 @@ def _safe_call_and_parse(
     phase: str,
     call_number_start: int,
     default_area: AreaTag,
+    provider: str | None = None,
+    model: str | None = None,
 ) -> tuple[dict[str, Any] | None, list[ModelCallTrace]]:
     """Invoke LLM safely, recording exact trace and recovering from bad JSON."""
     traces: list[ModelCallTrace] = []
-    configured_model = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite").strip()
+    configured_model = (model or os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")).strip()
 
     try:
         resp: LLMResponse = call_model(
             prompt=prompt,
             system_instruction=system_instruction,
+            provider=provider,
+            model=model,
             json_mode=True,
         )
     except Exception as exc:
@@ -195,6 +199,8 @@ def _safe_call_and_parse(
             repair_resp = call_model(
                 prompt=repair_prompt,
                 system_instruction="Return only valid JSON.",
+                provider=provider,
+                model=model,
                 json_mode=True,
             )
             repaired = parse_json_lenient(repair_resp.text)
@@ -236,6 +242,8 @@ def _safe_call_and_parse(
 def extract_pack_facts(
     messages: list[ParsedMessage],
     call_number_start: int = 1,
+    provider: str | None = None,
+    model: str | None = None,
 ) -> tuple[dict[str, Any] | None, list[ModelCallTrace]]:
     """Run single compact language-reading call on an initial multi-message pack."""
     msg_lines = [
@@ -248,6 +256,8 @@ def extract_pack_facts(
         phase="initial_run",
         call_number_start=call_number_start,
         default_area="reading",
+        provider=provider,
+        model=model,
     )
 
 
@@ -300,6 +310,8 @@ def extract_live_update(
     state: WorldState,
     phase: str,
     call_number_start: int,
+    provider: str | None = None,
+    model: str | None = None,
 ) -> tuple[dict[str, Any] | None, list[ModelCallTrace]]:
     """Run 1 compact model call to interpret a single live update message."""
     prompt = _UPDATE_USER_TEMPLATE.format(
@@ -315,6 +327,8 @@ def extract_live_update(
         phase=phase,
         call_number_start=call_number_start,
         default_area="reading",
+        provider=provider,
+        model=model,
     )
     # Tag the call with the canonical affected area
     if parsed and traces:
