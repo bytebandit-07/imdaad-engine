@@ -246,6 +246,9 @@ export default function App() {
     return () => clearInterval(id);
   }, [loadingLabel]);
 
+  const { plan, trace } = data;
+  const stepIndex = loadingLabel ? 1 : !plan ? 0 : tab === "board" ? 3 : 2;
+
   const openTour = () => {
     setTourStep(1);
     setTourAuto(true);
@@ -337,8 +340,6 @@ export default function App() {
     }
   };
 
-  const { plan, trace } = data;
-  const stepIndex = loadingLabel ? 1 : !plan ? 0 : tab === "board" ? 3 : 2;
   const steps = ["Load", "Read", "Plan", "Check"].map((label, i) => ({
     n: i + 1,
     label,
@@ -810,12 +811,12 @@ export default function App() {
 
       <main className="max-w-[1260px] mx-auto px-6 sm:px-12 pb-20 space-y-6">
         {backendErr && (
-          <div className="p-4 rounded-2xl bg-[#FBE3DD] border border-[#C9442C]/30 text-[#A8321F] text-sm font-medium">
+          <div className="rd-err p-4 rounded-2xl bg-[#FBE3DD] border border-[#C9442C]/30 text-[#A8321F] text-sm font-medium">
             {backendErr}
           </div>
         )}
         {actionErr && (
-          <div className="p-4 rounded-2xl bg-[#FBE3DD] border border-[#C9442C]/30 text-[#A8321F] text-sm font-medium">
+          <div className="rd-err p-4 rounded-2xl bg-[#FBE3DD] border border-[#C9442C]/30 text-[#A8321F] text-sm font-medium">
             {actionErr}
           </div>
         )}
@@ -895,7 +896,12 @@ export default function App() {
                           : p.now
                           ? "#C9442C"
                           : "transparent",
-                        color: p.done || p.now ? "#FFFFFF" : "#5F574E",
+                        color:
+                          p.done || p.now
+                            ? "#FFFFFF"
+                            : theme === "dark"
+                            ? "#C8D3E3"
+                            : "#5F574E",
                         border:
                           p.done || p.now
                             ? "1.5px solid transparent"
@@ -947,7 +953,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={openTour}
-                    className="rd-card inline-flex items-center gap-3 min-h-[68px] px-7 rounded-2xl border-2 border-[#C9442C] bg-white/70 text-[#B23A26] text-[18px] font-bold cursor-pointer"
+                    className="rd-card rd-accent-ink inline-flex items-center gap-3 min-h-[68px] px-7 rounded-2xl border-2 border-[#C9442C] bg-white/70 text-[#B23A26] text-[18px] font-bold cursor-pointer"
                   >
                     <span className="w-[34px] h-[34px] rounded-full bg-[#C9442C] text-white flex items-center justify-center shrink-0">
                       <Play className="w-4 h-4 fill-current ml-0.5" />
@@ -966,7 +972,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => runFile(filePath)}
-                      className="px-3 py-1.5 rounded-lg bg-[#1A1714] text-white text-xs font-semibold cursor-pointer"
+                      className="rd-btn-dark px-3 py-1.5 rounded-lg bg-[#1A1714] text-white text-xs font-semibold cursor-pointer"
                     >
                       or use my own file
                     </button>
@@ -1085,7 +1091,7 @@ export default function App() {
                     key={c.n}
                     className="rd-card bg-white border border-[#1A1714]/8 rounded-2xl p-6 flex flex-col gap-2.5"
                   >
-                    <span className="text-[15px] font-bold text-[#B23A26]">
+                    <span className="rd-accent-ink text-[15px] font-bold text-[#B23A26]">
                       {c.n} · {c.verb}
                     </span>
                     <span className="font-display text-2xl font-bold leading-snug">
@@ -1137,7 +1143,7 @@ export default function App() {
                     style={{ boxShadow: "0 30px 80px rgba(10, 20, 36, 0.35)" }}
                   >
                     <div className="flex justify-between items-center">
-                      <span className="text-[15px] font-bold text-[#B23A26]">
+                      <span className="rd-accent-ink text-[15px] font-bold text-[#B23A26]">
                         Step {tourStep} of 4
                       </span>
                       <button
@@ -1199,7 +1205,7 @@ export default function App() {
                               style={{ gridTemplateColumns: "96px 1fr 120px" }}
                             >
                               <span className="rd-muted font-semibold text-[#5E564E]">{lbl}</span>
-                              <div className="rounded-[7px] overflow-hidden bg-[#1A1714]/[0.08]">
+                              <div className="t-track rounded-[7px] overflow-hidden bg-[#1A1714]/[0.08]">
                                 <div className="t-bar" style={{ "--w": w, animationDelay: delay }} />
                               </div>
                               <span className="mono font-semibold text-sm">{val}</span>
@@ -1273,7 +1279,7 @@ export default function App() {
                               setTourAuto(false);
                               setTourStep((s) => Math.max(1, s - 1));
                             }}
-                            className="rd-ink inline-flex items-center justify-center min-h-[52px] px-6 rounded-[14px] border-[1.5px] border-[#1A1714]/20 bg-transparent text-base font-semibold cursor-pointer"
+                            className="rd-ink rd-outline-btn inline-flex items-center justify-center min-h-[52px] px-6 rounded-[14px] border-[1.5px] border-[#1A1714]/20 bg-transparent text-base font-semibold cursor-pointer"
                           >
                             Back
                           </button>
@@ -1384,7 +1390,7 @@ export default function App() {
                 type="button"
                 onClick={() => runFile(filePath)}
                 disabled={!!loadingLabel}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#1A1714] text-white text-xs font-bold cursor-pointer"
+                className="rd-btn-dark inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#1A1714] text-white text-xs font-bold cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 Run Pipeline
@@ -1411,7 +1417,13 @@ export default function App() {
                     }`}
                     style={{
                       background: on ? "#FFFFFF" : "transparent",
-                      color: on ? "#1A1714" : "#5F574E",
+                      color: on
+                        ? theme === "dark"
+                          ? "#F4F0EC"
+                          : "#1A1714"
+                        : theme === "dark"
+                        ? "#C8D3E3"
+                        : "#5F574E",
                       boxShadow: on ? "0 2px 8px rgba(26,23,20,.14)" : "none",
                     }}
                   >
@@ -1603,7 +1615,7 @@ export default function App() {
                         <ul className="space-y-1.5 text-sm">
                           {(activeAreaPlan.constraints_checked || []).map((c, i) => (
                             <li key={i} className="flex items-start gap-2">
-                              <CheckCircle2 className="w-4 h-4 text-[#17674A] shrink-0 mt-0.5" />
+                              <CheckCircle2 className="rd-green-ink w-4 h-4 text-[#17674A] shrink-0 mt-0.5" />
                               <span>{c}</span>
                             </li>
                           ))}
@@ -1645,7 +1657,7 @@ export default function App() {
                             key={idx}
                             className="rd-card bg-white/80 border border-[#8A5A0A]/20 rounded-xl p-3.5 text-sm"
                           >
-                            <div className="font-bold text-[#8A5A0A] flex justify-between">
+                            <div className="rd-warn-ink font-bold text-[#8A5A0A] flex justify-between">
                               <span>
                                 [{sf.area.toUpperCase()}] {sf.item}
                               </span>
@@ -1663,7 +1675,7 @@ export default function App() {
                         ))}
                       </div>
                     ) : (
-                      <div className="text-sm font-semibold text-[#17674A]">
+                      <div className="rd-green-ink text-sm font-semibold text-[#17674A]">
                         All critical needs are currently covered within capacity and isolated donor pools.
                       </div>
                     )}
@@ -1692,7 +1704,13 @@ export default function App() {
                         }`}
                         style={{
                           background: on ? "#FEFEFE" : "transparent",
-                          color: on ? "#0F1720" : "#5A6272",
+                          color: on
+                            ? theme === "dark"
+                              ? "#F4F0EC"
+                              : "#0F1720"
+                            : theme === "dark"
+                            ? "#C8D3E3"
+                            : "#5A6272",
                           boxShadow: on ? "0 1px 3px rgba(15,23,32,.18)" : "none",
                         }}
                       >
@@ -1826,7 +1844,7 @@ export default function App() {
                               {boardGeometry.showVal(c)}
                             </span>
                             <span
-                              className="text-sm"
+                              className={c.isFar ? "text-sm rd-warn-ink" : "text-sm rd-muted"}
                               style={{ color: c.isFar ? "#B7791F" : "#5A6272" }}
                             >
                               {c.isFar
@@ -1846,7 +1864,12 @@ export default function App() {
                         <div className="flex items-center justify-between mb-1.5">
                           <span
                             className="text-[15px] font-semibold"
-                            style={{ color: boardGeometry.layerMeta.hex }}
+                            style={{
+                              color:
+                                theme === "dark"
+                                  ? `rgb(${boardGeometry.layerMeta.rgb.join(",")})`
+                                  : boardGeometry.layerMeta.hex,
+                            }}
                           >
                             {boardGeometry.layerMeta.label}
                           </span>
@@ -1910,7 +1933,7 @@ export default function App() {
                         type="button"
                         onClick={() => runFile("data/practice_wrong.txt")}
                         disabled={!!loadingLabel}
-                        className="rd-ink w-full py-2.5 rounded-xl border-[1.5px] border-[#1A1714]/20 bg-transparent text-xs font-semibold cursor-pointer"
+                        className="rd-ink rd-outline-btn w-full py-2.5 rounded-xl border-[1.5px] border-[#1A1714]/20 bg-transparent text-xs font-semibold cursor-pointer"
                       >
                         Run data/practice_wrong.txt
                       </button>
@@ -1956,11 +1979,7 @@ export default function App() {
                             <span
                               key={id}
                               title={text}
-                              className="chip"
-                              style={{
-                                background: flagged ? "#FBE3DD" : undefined,
-                                color: flagged ? "#A8321F" : undefined,
-                              }}
+                              className={flagged ? "chip chip-flagged" : "chip"}
                             >
                               {id} · {text.split("(")[0].slice(0, 20)}
                             </span>

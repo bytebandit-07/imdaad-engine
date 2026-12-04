@@ -104,14 +104,45 @@
   border-color: rgba(255, 255, 255, 0.12) !important;
 }
 [data-theme="dark"] .rd-muted {
-  color: #D2CBC3 !important;
+  color: #C8D3E3 !important;
 }
 [data-theme="dark"] .rd-ink {
   color: #F4F0EC !important;
 }
+[data-theme="dark"] .rd-accent-ink {
+  color: #FF9A86 !important;
+}
+[data-theme="dark"] .rd-green-ink {
+  color: #6BE0A8 !important;
+}
+[data-theme="dark"] .rd-warn-ink {
+  color: #FFD17A !important;
+}
+[data-theme="dark"] .rd-btn-dark {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  color: #FFFFFF !important;
+}
+[data-theme="dark"] .rd-outline-btn {
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  color: #F4F0EC !important;
+}
+[data-theme="dark"] .rd-err {
+  background: rgba(201, 68, 44, 0.22) !important;
+  border-color: rgba(255, 138, 122, 0.4) !important;
+  color: #FFB4A6 !important;
+}
 [data-theme="dark"] .chip {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #DDD5CC !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #E2DCD5 !important;
+}
+.chip-flagged {
+  background: #FBE3DD;
+  color: #A8321F;
+}
+[data-theme="dark"] .chip-flagged {
+  background: rgba(201, 68, 44, 0.28) !important;
+  color: #FFB4A6 !important;
 }
 [data-theme="dark"] .rd-amber {
   background: rgba(245, 180, 60, 0.14) !important;
@@ -377,4 +408,11 @@
 }
 [data-theme="dark"] .t-stamp {
   background: rgba(10, 20, 36, 0.92);
+}
+[data-theme="dark"] .t-hi {
+  background: rgba(255, 138, 118, 0.22);
+  color: #FFB4A6;
+}
+[data-theme="dark"] .t-track {
+  background: rgba(255, 255, 255, 0.14) !important;
 }
