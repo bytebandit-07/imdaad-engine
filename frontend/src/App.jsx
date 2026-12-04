@@ -45,7 +45,7 @@ const STATUS_STYLE = {
   SHORTFALL: { label: "Shortfall", bg: "#FBEFD2", ink: "#8A5A0A" },
   WARNING: { label: "Warning", bg: "#FBEFD2", ink: "#8A5A0A" },
   STALE: { label: "Replaced", bg: "#FBEFD2", ink: "#8A5A0A" },
-  IRRELEVANT: { label: "Not relevant", bg: "#ECE6DF", ink: "#5E564E" },
+  IRRELEVANT: { label: "Not relevant", bg: "#E3ECF7", ink: "#5E564E" },
   REJECTED: { label: "Rejected", bg: "#FBE3DD", ink: "#A8321F" },
   APPLIED: { label: "Used", bg: "#DDF1E6", ink: "#17674A" },
   SUCCESS: { label: "SUCCESS", bg: "#17674A", ink: "#DDF1E6" },
@@ -102,15 +102,15 @@ function AmbientBlobs() {
     <div aria-hidden="true">
       <div
         className="rd-b"
-        style={{ width: 560, height: 560, right: -120, top: -140, background: "#FF8A6B", opacity: 0.38 }}
+        style={{ width: 560, height: 560, right: -120, top: -140, background: "#6FB1F7", opacity: 0.38 }}
       />
       <div
         className="rd-b"
-        style={{ width: 520, height: 520, left: -160, top: "34%", background: "#8B7BFF", opacity: 0.38 }}
+        style={{ width: 520, height: 520, left: -160, top: "34%", background: "#9DB8FF", opacity: 0.38 }}
       />
       <div
         className="rd-b"
-        style={{ width: 520, height: 520, right: "8%", bottom: -180, background: "#3CC9B5", opacity: 0.38 }}
+        style={{ width: 520, height: 520, right: "8%", bottom: -180, background: "#4FC3EE", opacity: 0.38 }}
       />
     </div>
   );
@@ -180,7 +180,8 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [data, setData] = useState({ plan: null, trace: null });
   const [tab, setTab] = useState("plan");
-  const [tour, setTour] = useState(true);
+  const [tourStep, setTourStep] = useState(0);
+  const [tourAuto, setTourAuto] = useState(false);
   const [selectedArea, setSelectedArea] = useState("shelter");
   const [boardLayer, setBoardLayer] = useState("shelter");
   const [selectedCampIdx, setSelectedCampIdx] = useState(0);
@@ -244,6 +245,45 @@ export default function App() {
     }, 450);
     return () => clearInterval(id);
   }, [loadingLabel]);
+
+  const openTour = () => {
+    setTourStep(1);
+    setTourAuto(true);
+  };
+
+  const closeTour = () => {
+    setTourAuto(false);
+    setTourStep(0);
+    try {
+      localStorage.setItem("rd-tour-seen", "1");
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  useEffect(() => {
+    if (showSplash || plan || loadingLabel) return undefined;
+    let seen = false;
+    try {
+      seen = localStorage.getItem("rd-tour-seen") === "1";
+    } catch {
+      seen = false;
+    }
+    if (seen) return undefined;
+    const t = setTimeout(() => {
+      setTourStep(1);
+      setTourAuto(true);
+    }, 1400);
+    return () => clearTimeout(t);
+  }, [showSplash, plan, loadingLabel]);
+
+  useEffect(() => {
+    if (!tourAuto || tourStep < 1 || tourStep >= 4) return undefined;
+    const id = setTimeout(() => {
+      setTourStep((s) => (s >= 1 && s < 4 ? s + 1 : s));
+    }, 4800);
+    return () => clearTimeout(id);
+  }, [tourAuto, tourStep]);
 
   const activeProviderModel = useMemo(() => {
     if (!selectedModelKey || !selectedModelKey.includes("::")) return {};
@@ -653,7 +693,7 @@ export default function App() {
           overflow: "hidden",
           isolation: "isolate",
           minHeight: "100vh",
-          background: "linear-gradient(180deg, #F8F5F0 0%, #F1E8E1 100%)",
+          background: "linear-gradient(180deg, #FFFFFF 0%, #EAF3FC 55%, #D3E5F8 100%)",
         }}
       >
         <AmbientBlobs />
@@ -683,14 +723,6 @@ export default function App() {
             Flood messages in. A checked 5-day relief plan out.
           </p>
 
-          <div className="s-d rd-muted flex items-center gap-3.5 text-[17px] font-semibold text-[#5E564E]">
-            <span>A model reads</span>
-            <span aria-hidden="true">→</span>
-            <span>Code plans</span>
-            <span aria-hidden="true">→</span>
-            <span>12 rules check</span>
-          </div>
-
           <div className="s-d w-80 flex flex-col gap-2">
             <div
               className="s-bar h-1.5 rounded overflow-hidden"
@@ -698,9 +730,6 @@ export default function App() {
             >
               <i />
             </div>
-            <span className="rd-muted text-sm text-[#5E564E]">
-              {plan ? "Plan ready" : "Starting up"}
-            </span>
           </div>
 
           <button
@@ -724,7 +753,7 @@ export default function App() {
         overflow: "hidden",
         isolation: "isolate",
         minHeight: "100vh",
-        background: "linear-gradient(180deg, #F8F5F0 0%, #F1E8E1 100%)",
+        background: "linear-gradient(180deg, #FFFFFF 0%, #EAF3FC 55%, #D3E5F8 100%)",
       }}
     >
       <AmbientBlobs />
@@ -768,18 +797,6 @@ export default function App() {
         </nav>
 
         <div className="flex items-center gap-3">
-          {plan && (
-            <button
-              type="button"
-              onClick={() => {
-                setTour((v) => !v);
-                setTab("plan");
-              }}
-              className="rd-muted text-sm font-semibold text-[#5E564E] underline px-2 py-2 cursor-pointer"
-            >
-              {tour ? "Hide tour" : "Quick tour"}
-            </button>
-          )}
           <button
             type="button"
             onClick={fetchDashboard}
@@ -827,7 +844,7 @@ export default function App() {
               </div>
 
               <div className="space-y-2">
-                <div className="h-3 rounded-full bg-[#E3DDD6] overflow-hidden">
+                <div className="h-3 rounded-full bg-[#D5E2F1] overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all duration-300"
                     style={{
@@ -916,9 +933,6 @@ export default function App() {
                 <h1 className="font-display text-4xl sm:text-[52px] font-bold leading-[1.06] tracking-[-0.035em] m-0">
                   Turn flood messages into a 5-day plan for shelter, food, transport, medicine and volunteers.
                 </h1>
-                <p className="rd-muted text-[19px] leading-relaxed text-[#5E564E] m-0">
-                  Add the messages you received, in English or Roman Urdu. You get a plan where every number links back to the message and rule it came from.
-                </p>
 
                 <div className="flex flex-wrap items-center gap-5">
                   <button
@@ -928,6 +942,17 @@ export default function App() {
                   >
                     Load the 12 sample messages
                     <ArrowRight className="w-5 h-5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={openTour}
+                    className="rd-card inline-flex items-center gap-3 min-h-[68px] px-7 rounded-2xl border-2 border-[#C9442C] bg-white/70 text-[#B23A26] text-[18px] font-bold cursor-pointer"
+                  >
+                    <span className="w-[34px] h-[34px] rounded-full bg-[#C9442C] text-white flex items-center justify-center shrink-0">
+                      <Play className="w-4 h-4 fill-current ml-0.5" />
+                    </span>
+                    Watch how it works (30 sec)
                   </button>
 
                   <div className="rd-card flex flex-wrap items-center gap-2 bg-white border border-[#1A1714]/12 rounded-xl px-3 py-2">
@@ -1044,19 +1069,16 @@ export default function App() {
                     n: "1",
                     verb: "Read",
                     head: "A model reads your messages",
-                    what: "It turns English and Roman Urdu text into facts: camps, prices, closed roads, doctor hours.",
                   },
                   {
                     n: "2",
                     verb: "Plan",
                     head: "Code works out every number",
-                    what: "Families, kilograms, rupees and trips are calculated by code, never guessed by the model.",
                   },
                   {
                     n: "3",
                     verb: "Check",
                     head: "Twelve rules test the plan",
-                    what: "A message that breaks a rule is turned away, and the screen says which rule and why.",
                   },
                 ].map((c) => (
                   <div
@@ -1069,13 +1091,222 @@ export default function App() {
                     <span className="font-display text-2xl font-bold leading-snug">
                       {c.head}
                     </span>
-                    <span className="rd-muted text-[17px] leading-relaxed text-[#5E564E]">
-                      {c.what}
-                    </span>
                   </div>
                 ))}
               </div>
             </div>
+
+            {/* 4-Step Animated Guided Tour Modal */}
+            {tourStep > 0 && (() => {
+              const TOUR_STEPS = [
+                [
+                  "You add the messages",
+                  "Paste or load the flood messages, in English or Roman Urdu. There is nothing else to set up.",
+                  "Next: a model reads them.",
+                ],
+                [
+                  "A model reads them",
+                  "One model call turns the text into facts: prices, families, closed roads, doctor hours. It does no maths.",
+                  "Next: code builds the plan.",
+                ],
+                [
+                  "Code builds the plan",
+                  "Code works out every number for shelter, food, transport, medicine and shifts. Open any row to see which message it came from.",
+                  "Next: twelve rules check it.",
+                ],
+                [
+                  "Rules catch bad messages",
+                  "Every message and the plan are checked against twelve rules. A bad one is stopped, the rule is named, and the plan stays as it was.",
+                  "Next: load the sample and watch it happen.",
+                ],
+              ];
+              const stp = TOUR_STEPS[Math.max(0, tourStep - 1)];
+              return (
+                <div
+                  className="fixed inset-0 z-[100] flex items-center justify-center p-6"
+                  style={{
+                    background: "rgba(10, 20, 36, 0.55)",
+                    backdropFilter: "blur(6px)",
+                    WebkitBackdropFilter: "blur(6px)",
+                  }}
+                >
+                  <div
+                    className="t-card w-[min(820px,100%)] bg-white rounded-3xl px-9 py-7 flex flex-col gap-4"
+                    role="dialog"
+                    aria-label="Quick tour"
+                    style={{ boxShadow: "0 30px 80px rgba(10, 20, 36, 0.35)" }}
+                  >
+                    <div className="flex justify-between items-center">
+                      <span className="text-[15px] font-bold text-[#B23A26]">
+                        Step {tourStep} of 4
+                      </span>
+                      <button
+                        type="button"
+                        onClick={closeTour}
+                        className="rd-muted border-0 bg-transparent text-[15px] font-semibold text-[#5E564E] underline min-h-[44px] cursor-pointer"
+                      >
+                        Skip tour
+                      </button>
+                    </div>
+
+                    <div className="t-stage min-h-[210px] rounded-2xl bg-[#F1F6FC] px-6 py-5 flex flex-col justify-center gap-3 overflow-hidden">
+                      {tourStep === 1 && (
+                        <>
+                          <div className="t-chip" style={{ animationDelay: "0s" }}>
+                            ✉ District Relief Office: 3 camps, 96 families
+                          </div>
+                          <div className="t-chip" style={{ animationDelay: "0.35s" }}>
+                            ✉ Ration supplier: <i className="font-medium">rate 260 rupay per kg</i>
+                          </div>
+                          <div className="t-chip" style={{ animationDelay: "0.7s" }}>
+                            ✉ Village contact: 112 families aa gaye
+                          </div>
+                          <div className="t-chip" style={{ animationDelay: "1.05s" }}>
+                            ✉ Driver: Dhok Bridge band hai
+                          </div>
+                        </>
+                      )}
+
+                      {tourStep === 2 && (
+                        <>
+                          <div className="t-chip" style={{ animationDelay: "0s" }}>
+                            ✉ Rate <span className="t-hi">Rs 260 per kg</span>
+                          </div>
+                          <div className="t-chip" style={{ animationDelay: "0.5s" }}>
+                            ✉ Aa gaye: <span className="t-hi">112 families</span>
+                          </div>
+                          <div className="t-chip" style={{ animationDelay: "1s" }}>
+                            ✉ <span className="t-hi">Dhok Bridge band</span> hai
+                          </div>
+                          <div className="t-chip" style={{ animationDelay: "1.5s" }}>
+                            ✉ Doctor <span className="t-hi">6 pm</span> tak
+                          </div>
+                        </>
+                      )}
+
+                      {tourStep === 3 && (
+                        <>
+                          {[
+                            ["Shelter", "93%", "0.00s", "560 of 600"],
+                            ["Food", "48%", "0.18s", "Rs 436,800"],
+                            ["Transport", "31%", "0.36s", "Rs 140,000"],
+                            ["Medical", "65%", "0.54s", "Rs 196,000"],
+                            ["Shifts", "80%", "0.72s", "24 volunteers"],
+                          ].map(([lbl, w, delay, val]) => (
+                            <div
+                              key={lbl}
+                              className="grid items-center gap-3 text-[15px]"
+                              style={{ gridTemplateColumns: "96px 1fr 120px" }}
+                            >
+                              <span className="rd-muted font-semibold text-[#5E564E]">{lbl}</span>
+                              <div className="rounded-[7px] overflow-hidden bg-[#1A1714]/[0.08]">
+                                <div className="t-bar" style={{ "--w": w, animationDelay: delay }} />
+                              </div>
+                              <span className="mono font-semibold text-sm">{val}</span>
+                            </div>
+                          ))}
+                        </>
+                      )}
+
+                      {tourStep === 4 && (
+                        <>
+                          <div
+                            className="grid gap-2 mb-1.5"
+                            style={{ gridTemplateColumns: "repeat(6, 26px)" }}
+                          >
+                            {Array.from({ length: 12 }, (_, idx) => (
+                              <div
+                                key={idx}
+                                className="t-sq"
+                                style={{ animationDelay: `${(idx * 0.12).toFixed(2)}s` }}
+                              >
+                                ✓
+                              </div>
+                            ))}
+                          </div>
+                          <div className="t-rej relative flex items-center px-3.5 py-3 pr-[150px] rounded-xl bg-white border border-[#1A1714]/12 text-[15px] font-semibold text-[#1A1714]">
+                            ✉ Driver: 10,080 kg in 1 truck
+                            <span className="t-stamp">REJECTED</span>
+                          </div>
+                          <div className="mono rd-muted text-[13px] text-[#5E564E]">
+                            R-04 · limit 1,000 kg · plan unchanged
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <span className="font-display text-[30px] font-bold tracking-[-0.02em] leading-[1.15]">
+                        {stp[0]}
+                      </span>
+                      <span className="rd-muted text-lg leading-relaxed text-[#5E564E]">
+                        {stp[1]}
+                      </span>
+                      <span className="rd-ink text-base font-semibold text-[#1A1714]">
+                        {stp[2]}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex gap-2">
+                        {[1, 2, 3, 4].map((d) => (
+                          <span
+                            key={d}
+                            className="t-dot"
+                            style={{
+                              background:
+                                d === tourStep
+                                  ? "#C9442C"
+                                  : theme === "dark"
+                                  ? "rgba(255,255,255,0.22)"
+                                  : "rgba(26,23,20,0.2)",
+                              width: d === tourStep ? 26 : 9,
+                            }}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex gap-3 items-center">
+                        {tourStep > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTourAuto(false);
+                              setTourStep((s) => Math.max(1, s - 1));
+                            }}
+                            className="rd-ink inline-flex items-center justify-center min-h-[52px] px-6 rounded-[14px] border-[1.5px] border-[#1A1714]/20 bg-transparent text-base font-semibold cursor-pointer"
+                          >
+                            Back
+                          </button>
+                        )}
+                        {tourStep < 4 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTourAuto(false);
+                              setTourStep((s) => Math.min(4, s + 1));
+                            }}
+                            className="cta min-h-[52px] px-7 rounded-[14px] border-0 bg-[#C9442C] text-white text-[17px] font-bold cursor-pointer"
+                          >
+                            Next
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              closeTour();
+                              runFile("data/sample_pack.txt");
+                            }}
+                            className="cta inline-flex items-center min-h-[52px] px-7 rounded-[14px] border-0 bg-[#C9442C] text-white text-[17px] font-bold cursor-pointer"
+                          >
+                            Load the sample messages
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
         )}
 
@@ -1116,7 +1347,7 @@ export default function App() {
                 type="text"
                 value={filePath}
                 onChange={(e) => setFilePath(e.target.value)}
-                className="rd-soft flex-1 min-w-48 px-3 py-1.5 rounded-xl bg-[#F7F3EE] border border-[#1A1714]/10 text-sm font-mono-code focus:outline-none"
+                className="rd-soft flex-1 min-w-48 px-3 py-1.5 rounded-xl bg-[#F1F6FC] border border-[#1A1714]/10 text-sm font-mono-code focus:outline-none"
               />
               {[
                 ["sample_pack", "data/sample_pack.txt"],
@@ -1137,7 +1368,7 @@ export default function App() {
                   aria-label="Model selector"
                   value={selectedModelKey}
                   onChange={(e) => setSelectedModelKey(e.target.value)}
-                  className="rd-soft px-3 py-1.5 rounded-xl bg-[#F7F3EE] border border-[#1A1714]/15 text-xs font-semibold cursor-pointer"
+                  className="rd-soft px-3 py-1.5 rounded-xl bg-[#F1F6FC] border border-[#1A1714]/15 text-xs font-semibold cursor-pointer"
                 >
                   {modelOptions.map((o) => (
                     <option
@@ -1159,58 +1390,6 @@ export default function App() {
                 Run Pipeline
               </button>
             </div>
-
-            {/* Collapsible 30-second tour */}
-            {tour && tab === "plan" && (
-              <div className="rd-card bg-white border border-[#1A1714]/8 rounded-2xl p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-display text-[21px] font-bold">
-                    How to read this plan in 30 seconds
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setTour(false)}
-                    className="rd-ink px-5 py-2.5 rounded-xl border-[1.5px] border-[#1A1714]/20 bg-transparent text-sm font-semibold cursor-pointer"
-                  >
-                    Got it, hide this
-                  </button>
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  {[
-                    {
-                      n: "1",
-                      title: "Start with the big numbers",
-                      body: "The four cards at the top are the plan at a glance.",
-                    },
-                    {
-                      n: "2",
-                      title: "Every figure has a receipt",
-                      body: "Chips like msg-11 and rules name the message and rule behind a number.",
-                    },
-                    {
-                      n: "3",
-                      title: "Then try to break it",
-                      body: "Open the board and send a bad message. A rule will catch it.",
-                    },
-                  ].map((t) => (
-                    <div
-                      key={t.n}
-                      className="rd-soft flex gap-3.5 items-start bg-[#F7F3EE] rounded-xl p-4"
-                    >
-                      <span className="w-[30px] h-[30px] rounded-full bg-[#C9442C] text-white text-sm font-bold flex items-center justify-center shrink-0">
-                        {t.n}
-                      </span>
-                      <div>
-                        <div className="text-[17px] font-bold mb-1">{t.title}</div>
-                        <div className="rd-muted text-base leading-relaxed text-[#5E564E]">
-                          {t.body}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
             {/* Main Segmented Tabs */}
             <div className="rd-tabs inline-flex flex-wrap gap-1 bg-[#1A1714]/[0.07] p-1.5 rounded-2xl">
@@ -1386,7 +1565,7 @@ export default function App() {
                     {detailRows.length > 0 && (
                       <div className="overflow-x-auto rounded-xl border border-[#1A1714]/10">
                         <table className="w-full border-collapse text-left text-sm">
-                          <thead className="rd-soft bg-[#F7F3EE] rd-muted text-[#5F574E]">
+                          <thead className="rd-soft bg-[#F1F6FC] rd-muted text-[#5F574E]">
                             <tr>
                               {detailCols.map((col) => (
                                 <th
@@ -1417,7 +1596,7 @@ export default function App() {
                     )}
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="rd-soft bg-[#F7F3EE] rounded-xl p-4 space-y-2">
+                      <div className="rd-soft bg-[#F1F6FC] rounded-xl p-4 space-y-2">
                         <div className="text-xs font-bold uppercase tracking-wider rd-muted text-[#5F574E]">
                           Constraints Checked
                         </div>
@@ -1430,7 +1609,7 @@ export default function App() {
                           ))}
                         </ul>
                       </div>
-                      <div className="rd-soft bg-[#F7F3EE] rounded-xl p-4 space-y-2">
+                      <div className="rd-soft bg-[#F1F6FC] rounded-xl p-4 space-y-2">
                         <div className="text-xs font-bold uppercase tracking-wider rd-muted text-[#5F574E]">
                           Decisions &amp; Source Receipts
                         </div>
@@ -1621,7 +1800,6 @@ export default function App() {
                       <div className="flex flex-wrap gap-4 px-2.5 pb-1.5 text-[13px] text-[#8FA0BA]">
                         <span>Dashed line = restricted road</span>
                         <span>Blue band = river</span>
-                        <span>Rotate to look from another side</span>
                       </div>
                     </div>
 
@@ -1717,7 +1895,7 @@ export default function App() {
                         rows={3}
                         value={liveMsgText}
                         onChange={(e) => setLiveMsgText(e.target.value)}
-                        className="rd-soft w-full rounded-xl bg-[#F7F3EE] border border-[#1A1714]/10 p-2.5 text-sm focus:outline-none"
+                        className="rd-soft w-full rounded-xl bg-[#F1F6FC] border border-[#1A1714]/10 p-2.5 text-sm focus:outline-none"
                       />
                       <button
                         type="button"
@@ -2014,9 +2192,6 @@ export default function App() {
                   </table>
                 </div>
 
-                <p className="rd-muted text-sm leading-relaxed text-[#5E564E] max-w-[760px] m-0">
-                  The model read the message pack in a single call, so its instructions were sent once. Everything after that is arithmetic done by code, which uses no tokens. Token counts come from the model&apos;s own response, never an estimate.
-                </p>
               </div>
             )}
 
@@ -2024,7 +2199,7 @@ export default function App() {
             {tab === "how" && (
               <div className="space-y-4">
                 <h2 className="font-display text-[26px] font-bold tracking-tight m-0">
-                  Read. Plan. Check. These are the twelve rules, in plain words.
+                  The twelve rules
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                   {RULES_PLAIN.map(([id, text]) => (
