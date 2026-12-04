@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from rich.console import Console
 from rich.panel import Panel
 
 from backend.models import PlanOutput, TraceOutput
 
-OUTPUT_DIR = Path("outputs")
+OUTPUT_DIR = Path("/tmp/outputs") if os.getenv("VERCEL") else Path("outputs")
 PLAN_PATH = OUTPUT_DIR / "plan.json"
 TRACE_JSON_PATH = OUTPUT_DIR / "trace.json"
 TRACE_TXT_PATH = OUTPUT_DIR / "trace.txt"
