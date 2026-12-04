@@ -72,6 +72,20 @@
 [data-theme="dark"] {
   background: #0D0C12 !important;
   color: #F4F0EC !important;
+  color-scheme: dark;
+}
+[data-theme="dark"] select,
+[data-theme="dark"] input,
+[data-theme="dark"] textarea {
+  color: #F4F0EC;
+}
+[data-theme="dark"] select option {
+  background-color: #1A1822;
+  color: #F4F0EC;
+}
+[data-theme="light"] select option {
+  background-color: #FFFFFF;
+  color: #1A1714;
 }
 [data-theme="dark"] .rd-b { opacity: 0.3 !important; }
 [data-theme="dark"] .rd-tog {
